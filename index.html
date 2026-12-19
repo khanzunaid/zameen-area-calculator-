@@ -1,0 +1,729 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
+<meta name="theme-color" content="#173b2b">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+</head><body>
+<title>Zameen area calculator</title>
+<meta name="claude:search" content="Calculator for the area of a land plot whose four sides are all different lengths. Type each length as feet.inches, so 65.9 means 65 ft 9 in, add a diagonal or a corner angle, and read the area in square feet, gaj, biswa, bigha, acre and more, with a to-scale drawing and a price from a rate. Styled like a survey drawing sheet. Also called plot area calculator, irregular quadrilateral area, zameen napi.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans+Devanagari:wght@400;600&display=swap">
+<style>
+/* Zameen Area Calculator - styles. Fonts are bundled in /fonts so the app works offline. */
+
+:root{
+  /* Layout: measurements and the to-scale drawing on the left, the area statement on the right; one column on phones. */
+  --paper:#EDF2EE; --sheet:#F9FBF8; --field:#FFFFFF;
+  --ink:#14221D; --ink-2:#44554E; --rule:#C6D3CB; --grid:#DDE7E0;
+  --accent:#0A6853; --accent-soft:#D6EBE2; --on-accent:#FFFFFF;
+  --chain:#A85400; --warn:#9F3416; --warn-soft:#F5E0D6;
+  --f-display:'Barlow Semi Condensed','Arial Narrow',system-ui,sans-serif;
+  --f-body:'Inter','Noto Sans Devanagari',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  --f-data:'IBM Plex Mono','Noto Sans Devanagari',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#0D1512; --sheet:#141E1A; --field:#0F1815;
+    --ink:#E3EEE8; --ink-2:#9DB1A8; --rule:#2B3C35; --grid:#1B2923;
+    --accent:#5FCFB2; --accent-soft:#163229; --on-accent:#06221A;
+    --chain:#E8A04F; --warn:#F2917A; --warn-soft:#3B1E16;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#0D1512; --sheet:#141E1A; --field:#0F1815;
+  --ink:#E3EEE8; --ink-2:#9DB1A8; --rule:#2B3C35; --grid:#1B2923;
+  --accent:#5FCFB2; --accent-soft:#163229; --on-accent:#06221A;
+  --chain:#E8A04F; --warn:#F2917A; --warn-soft:#3B1E16;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{
+  background:var(--paper); color:var(--ink); font-family:var(--f-body); font-size:15px; line-height:1.5;
+  padding-left:max(16px, env(safe-area-inset-left, 0px));
+  padding-right:max(16px, env(safe-area-inset-right, 0px));
+  padding-block:24px 56px;
+}
+.page{max-width:1080px; margin-inline:auto}
+h1,h2,h3,p{margin:0}
+.mast{display:grid; gap:8px; padding-bottom:18px; border-bottom:2px solid var(--ink); margin-bottom:20px}
+.kicker{font:500 12px/1.2 var(--f-data); letter-spacing:.12em; text-transform:uppercase; color:var(--accent)}
+h1{font:700 clamp(2.1rem,6.5vw,3.2rem)/1 var(--f-display); letter-spacing:-.01em; text-wrap:balance}
+.lede{max-width:62ch; color:var(--ink-2)}
+.layout{display:grid; gap:16px; grid-template-columns:minmax(0,1fr); grid-template-areas:"input" "result" "draw" "more"}
+.c-input{grid-area:input} .c-result{grid-area:result} .c-draw{grid-area:draw} .c-more{grid-area:more}
+@media (min-width:880px){
+  .layout{grid-template-columns:minmax(0,5fr) minmax(0,6fr); grid-template-areas:"input result" "draw result" "more more"; align-items:start}
+}
+.card{background:var(--sheet); border:1px solid var(--rule); border-radius:10px; padding:18px; min-width:0; display:grid; gap:14px}
+.c-result{border:1.5px solid var(--ink)}
+h2{font:700 1.3rem/1.1 var(--f-display); letter-spacing:.01em}
+h3{font:600 12px/1.2 var(--f-data); letter-spacing:.1em; text-transform:uppercase; color:var(--ink-2)}
+.hint{font-size:13px; color:var(--ink-2)}
+.banner{background:var(--accent-soft); border-radius:8px; padding:10px 12px; font-size:13px}
+.link{background:none; border:0; padding:0; color:var(--accent); font:inherit; font-weight:600; text-decoration:underline; cursor:pointer}
+.seg{position:relative; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); border:1px solid var(--rule); border-radius:8px; overflow:hidden; background:var(--field)}
+.seg input{position:absolute; opacity:0; pointer-events:none}
+.seg label{display:flex; flex-direction:column; justify-content:center; gap:2px; text-align:center; padding:10px 6px; font-size:13px; font-weight:600; line-height:1.2; cursor:pointer; border-left:1px solid var(--rule)}
+.seg label:first-of-type{border-left:0}
+.seg label small{font-size:11px; font-weight:400; color:var(--ink-2)}
+.seg input:checked + label{background:var(--accent); color:var(--on-accent)}
+.seg input:checked + label small{color:inherit; opacity:.9}
+.seg input:focus-visible + label{outline:3px solid var(--ink); outline-offset:-4px}
+.field{display:grid; gap:4px; min-width:0}
+.field > label, legend{font-size:13px; font-weight:600}
+.field .ends{font:400 12px var(--f-data); color:var(--ink-2); margin-left:4px}
+.inp{display:flex; align-items:center; border:1px solid var(--rule); border-radius:8px; background:var(--field); min-width:0}
+.inp:focus-within{outline:2px solid var(--accent); outline-offset:1px}
+.inp input{flex:1; min-width:0; border:0; outline:0; background:transparent; color:inherit; font:500 17px var(--f-data); padding:10px 0 10px 12px}
+.inp .u{padding:0 12px; color:var(--ink-2); font:400 13px var(--f-data); white-space:nowrap}
+.inp .u.pre{padding:0 0 0 12px}
+.inp .u.pre + input{padding-left:6px}
+select{font:500 14px var(--f-body); color:inherit; background:var(--field); border:1px solid var(--rule); border-radius:8px; padding:10px 8px; min-width:0; max-width:100%}
+select:focus-visible,.btn:focus-visible,.link:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
+fieldset{border:0; margin:0; padding:0; min-width:0; display:grid; gap:10px}
+legend{padding:0; margin-bottom:2px}
+.grid2{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; align-items:start}
+.extra{display:grid; gap:10px}
+.btn{display:inline-block; font:600 14px/1.2 var(--f-body); padding:10px 14px; border-radius:8px; border:1px solid var(--ink); background:transparent; color:var(--ink); cursor:pointer; text-decoration:none; text-align:center}
+.btn.primary{background:var(--accent); border-color:var(--accent); color:var(--on-accent)}
+.res-head{display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap}
+.chip{font:500 12px/1 var(--f-data); padding:5px 9px; border-radius:999px; background:var(--accent-soft); color:var(--ink)}
+.chip.est{background:transparent; border:1px dashed var(--ink-2)}
+.chip.warn{background:var(--warn-soft); color:var(--warn)}
+.msg{padding:10px 12px; border-radius:8px; font-size:14px}
+.msg.info{background:var(--accent-soft)}
+.msg.err{background:var(--warn-soft); color:var(--warn)}
+.big{display:flex; align-items:baseline; gap:12px; flex-wrap:wrap}
+.big output{font:500 clamp(2.1rem,9vw,3.3rem)/1.05 var(--f-data); letter-spacing:-.02em; font-variant-numeric:tabular-nums; overflow-wrap:anywhere}
+.sub{font-size:13px; color:var(--ink-2); margin-top:-6px}
+.notes{margin:0; padding:0; list-style:none; display:grid; gap:6px; font-size:13px; color:var(--ink-2)}
+.notes .w{color:var(--warn)}
+.scroll{overflow-x:auto}
+.units{width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums}
+.units th{font:500 11px var(--f-data); text-transform:uppercase; letter-spacing:.08em; color:var(--ink-2); text-align:right; padding:6px 6px; border-bottom:1px solid var(--ink)}
+.units th:first-child{text-align:left}
+.units td{padding:8px 6px; border-bottom:1px solid var(--rule); text-align:right; font:500 14px var(--f-data)}
+.units td:first-child{text-align:left; font-family:var(--f-body); font-weight:500}
+.units td small{display:block; color:var(--ink-2); font-size:12px; font-weight:400}
+.units tr.is-head td{background:var(--accent-soft)}
+.bigha{display:grid; gap:6px}
+.bigha .row{display:flex; align-items:center; gap:10px; flex-wrap:wrap}
+.bigha .inp{width:11rem}
+.rate-row{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:12px}
+.total{display:flex; align-items:baseline; gap:10px; flex-wrap:wrap}
+.total output{font:500 1.6rem/1.1 var(--f-data); font-variant-numeric:tabular-nums; overflow-wrap:anywhere}
+.total span{color:var(--ink-2); font-size:14px}
+.block{display:grid; gap:10px; padding-top:14px; border-top:1px solid var(--rule)}
+textarea{width:100%; resize:vertical; font:400 12.5px/1.5 var(--f-data); color:inherit; background:var(--field); border:1px solid var(--rule); border-radius:8px; padding:10px}
+.btns{display:flex; gap:10px; flex-wrap:wrap; align-items:center}
+.copied{font-size:13px; color:var(--ink-2)}
+.sr{position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap}
+.fig{margin:0; display:grid; gap:8px}
+#plot{width:100%; height:auto; display:block; border:1px solid var(--rule); border-radius:8px}
+#plot .paper{fill:var(--field)}
+#plot .gl{stroke:var(--grid); stroke-width:1}
+#plot .plot{fill:var(--accent-soft); fill-opacity:.85; stroke:var(--accent); stroke-width:2.5; stroke-linejoin:round}
+#plot .diag{stroke:var(--chain); stroke-width:1.75; stroke-dasharray:6 5}
+#plot .dot{fill:var(--field); stroke:var(--accent); stroke-width:2}
+#plot .vtx{font:700 14px var(--f-display); fill:var(--accent); paint-order:stroke; stroke:var(--field); stroke-width:4px; stroke-linejoin:round}
+#plot .lbl{font:500 11px var(--f-data); fill:var(--ink); paint-order:stroke; stroke:var(--field); stroke-width:4px; stroke-linejoin:round}
+#plot .lbl.d{fill:var(--chain)}
+#plot .empty-t{font:400 13px var(--f-body); fill:var(--ink-2)}
+figcaption{font-size:13px; color:var(--ink-2)}
+.angles{font:400 13px var(--f-data); color:var(--ink)}
+.c-more{gap:10px}
+details{border-top:1px solid var(--rule); padding-top:10px}
+summary{cursor:pointer; font-weight:600}
+details p{margin-top:10px; font-size:14px; max-width:75ch}
+.m{font-family:var(--f-data); font-size:13px}
+
+/* ---------- App shell additions (installed app, phones) ---------- */
+html{-webkit-text-size-adjust:100%; text-size-adjust:100%}
+body{margin:0; -webkit-tap-highlight-color:rgba(10,104,83,.15)}
+[hidden]{display:none!important}
+button,select,label,summary{touch-action:manipulation}
+
+/* Bigger tap targets; 16px selects stop iPhones from zooming into the page */
+select{font-size:16px}
+.btn,select{min-height:44px}
+.inp input{min-height:46px}
+.seg label{min-height:52px}
+
+.mast-actions{display:flex; gap:10px; flex-wrap:wrap}
+.mast-actions:empty,.mast-actions:not(:has(:not([hidden]))){display:none}
+.appstatus{display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:16px}
+.foot{margin-top:8px; font-size:13px; color:var(--ink-2); text-align:center}
+
+/* Live result bar: keeps the area in view while typing on a phone */
+.livebar{position:fixed; left:0; right:0; bottom:0; z-index:20; background:var(--ink); color:var(--paper); cursor:pointer;
+  padding:10px max(16px, env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px))}
+.livebar.is-off{display:none}
+.lb-in{max-width:1080px; margin-inline:auto; display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; min-width:0}
+.lb-label{font:500 11px/1 var(--f-data); letter-spacing:.1em; text-transform:uppercase; opacity:.75}
+.lb-in strong{font:500 22px/1.1 var(--f-data); font-variant-numeric:tabular-nums; overflow-wrap:anywhere}
+#liveUnit{font:400 13px/1.2 var(--f-data); opacity:.85}
+/* Feet.inches: what the app understood, shown under each length */
+.rd{margin:0; font:400 12px/1.35 var(--f-data); color:var(--ink-2); overflow-wrap:anywhere}
+.rd.bad{color:var(--warn)}
+.rd:empty{display:none}
+@media (max-width:879px){ .page{padding-bottom:84px} }
+@media (min-width:880px){ .livebar{display:none} }
+
+</style>
+
+<div class="page">
+<header class="mast">
+  <p class="kicker"><span lang="hi">ज़मीन की नाप</span> · four-side plots</p>
+  <h1>Zameen area calculator</h1>
+  <p class="lede">Find the area of a plot whose four sides are all different. Enter the sides, add one more measurement, and read the area in square feet, gaj, biswa, bigha and more.</p>
+</header>
+
+<main class="layout">
+
+<section class="card c-input" aria-labelledby="ih">
+  <h2 id="ih">Measurements</h2>
+  <div id="banner" class="banner" role="note">Example measurements are filled in. Replace them with your plot's, or <button class="link" id="clear" type="button">clear everything</button>.</div>
+
+  <div class="seg" role="radiogroup" aria-label="How did you measure the plot">
+    <input type="radio" name="mode" id="m-diag" value="diag" checked><label for="m-diag">Sides + diagonal<small>exact</small></label>
+    <input type="radio" name="mode" id="m-angle" value="angle"><label for="m-angle">Sides + angle<small>exact</small></label>
+    <input type="radio" name="mode" id="m-sides" value="sides"><label for="m-sides">Sides only<small>estimate</small></label>
+  </div>
+  <p class="hint" id="modeHint"></p>
+
+  <div class="field">
+    <label for="unit">Lengths are in</label>
+    <select id="unit">
+      <option value="ftin" selected>Feet.inches (65.9 = 65 ft 9 in)</option>
+      <option value="ft">Feet, decimal (65.75 ft)</option>
+      <option value="gaj">Gaj (yard, 3 ft)</option>
+      <option value="m">Metres</option>
+    </select>
+    <p class="hint ftin-only">Type feet, a dot, then inches. 65.9 means 65 ft 9 in, which the app works out as 65 + 9/12 = 65.75 ft. Inches go from 0 to 11, and 65.1 is 1 inch, so write 65.10 for 10 inches. For plain decimal feet such as 65.75, choose “Feet, decimal”.</p>
+  </div>
+
+  <fieldset>
+    <legend>Four sides, in order around the plot</legend>
+    <div class="grid2">
+      <div class="field"><label for="s1">Side 1<span class="ends">A–B</span></label><div class="inp"><input id="s1" type="text" inputmode="decimal" autocomplete="off" value="40.6"><span class="u" data-unit>ft.in</span></div><p class="rd" id="s1r" aria-live="polite"></p></div>
+      <div class="field"><label for="s2">Side 2<span class="ends">B–C</span></label><div class="inp"><input id="s2" type="text" inputmode="decimal" autocomplete="off" value="62.3"><span class="u" data-unit>ft.in</span></div><p class="rd" id="s2r" aria-live="polite"></p></div>
+      <div class="field"><label for="s3">Side 3<span class="ends">C–D</span></label><div class="inp"><input id="s3" type="text" inputmode="decimal" autocomplete="off" value="36"><span class="u" data-unit>ft.in</span></div><p class="rd" id="s3r" aria-live="polite"></p></div>
+      <div class="field"><label for="s4">Side 4<span class="ends">D–A</span></label><div class="inp"><input id="s4" type="text" inputmode="decimal" autocomplete="off" value="58.9"><span class="u" data-unit>ft.in</span></div><p class="rd" id="s4r" aria-live="polite"></p></div>
+    </div>
+    <p class="hint">Walk around the boundary and enter each side as you reach it. For a deed you can use 1 North, 2 East, 3 South, 4 West. Sides 1 and 3 face each other, and so do 2 and 4.</p>
+  </fieldset>
+
+  <div id="p-diag" class="extra">
+    <div class="grid2">
+      <div class="field"><label for="ac">Diagonal<span class="ends">A–C</span></label><div class="inp"><input id="ac" type="text" inputmode="decimal" autocomplete="off" value="70.4"><span class="u" data-unit>ft.in</span></div><p class="rd" id="acr" aria-live="polite"></p></div>
+      <div class="field"><label for="bd">Diagonal<span class="ends">B–D</span></label><div class="inp"><input id="bd" type="text" inputmode="decimal" autocomplete="off" placeholder="optional"><span class="u" data-unit>ft.in</span></div><p class="rd" id="bdr" aria-live="polite"></p></div>
+    </div>
+    <p class="hint">Measure one diagonal for the area. Measure both to check your readings against each other.</p>
+  </div>
+
+  <div id="p-angle" class="extra" hidden>
+    <div class="grid2">
+      <div class="field"><label for="corner">Corner measured</label>
+        <select id="corner">
+          <option value="0">A (sides 4 and 1)</option>
+          <option value="1" selected>B (sides 1 and 2)</option>
+          <option value="2">C (sides 2 and 3)</option>
+          <option value="3">D (sides 3 and 4)</option>
+        </select>
+      </div>
+      <div class="field"><label for="angle">Angle inside the plot</label><div class="inp"><input id="angle" type="text" inputmode="decimal" autocomplete="off" value="90"><span class="u">degrees</span></div></div>
+    </div>
+    <p class="hint">Measure the angle between the two sides that meet at that corner, on the inside of the plot.</p>
+  </div>
+
+  <div id="p-sides" class="extra" hidden>
+    <p class="hint">Four sides alone do not fix the shape of a plot. The same four lengths can enclose a flatter or a fuller shape, and the area changes with it. You get an upper limit that the real area cannot pass.</p>
+    <div><button class="btn" type="button" data-go="diag">Add a diagonal for the exact area</button></div>
+  </div>
+</section>
+
+<section class="card c-result" aria-labelledby="rh">
+  <div class="res-head"><h2 id="rh">Area</h2><span class="chip" id="chip"></span></div>
+  <div id="msg" class="msg info" hidden></div>
+  <div class="big"><output id="bigNum" for="s1 s2 s3 s4">—</output><select id="bigUnit" aria-label="Show area in"></select></div>
+  <p class="sub" id="sub"></p>
+  <ul class="notes" id="notes"></ul>
+
+  <div class="scroll"><table class="units" id="units"></table></div>
+
+  <div class="bigha">
+    <div class="row"><label for="bigha">1 bigha =</label><div class="inp"><input id="bigha" type="text" inputmode="decimal" autocomplete="off" value="3025"><span class="u">gaj</span></div></div>
+    <p class="hint">3,025 gaj is one commonly quoted bigha size. Bigha differs between states and districts, so enter the size from your local revenue records. A biswa is one twentieth of it.</p>
+  </div>
+
+  <div class="block">
+    <h3>Plot value</h3>
+    <div class="rate-row">
+      <div class="field"><label for="rate">Rate</label><div class="inp"><span class="u pre">₹</span><input id="rate" type="text" inputmode="decimal" autocomplete="off" value="2000"></div></div>
+      <div class="field"><label for="rateUnit">Per</label>
+        <select id="rateUnit">
+          <option value="sqft" selected>sq ft</option>
+          <option value="gaj">gaj</option>
+          <option value="sqm">sq m</option>
+          <option value="biswa">biswa</option>
+          <option value="bigha">bigha</option>
+        </select>
+      </div>
+    </div>
+    <p class="total"><output id="total">—</output><span id="totalWords"></span></p>
+    <p class="hint" id="priceNote"></p>
+  </div>
+
+  <div class="block">
+    <h3>Share</h3>
+    <label class="sr" for="summary">Summary text</label>
+    <textarea id="summary" readonly rows="7"></textarea>
+    <div class="btns">
+      <button class="btn primary" id="copy" type="button">Copy summary</button>
+      <a class="btn" id="wa" href="https://wa.me/" target="_blank" rel="noopener">Send on WhatsApp</a>
+      <span class="copied" id="copied" role="status"></span>
+    </div>
+  </div>
+</section>
+
+<section class="card c-draw" aria-labelledby="dh">
+  <h2 id="dh">Plot drawing</h2>
+  <figure class="fig">
+    <svg id="plot" viewBox="0 0 360 300" role="img" aria-label="Drawing of the plot"></svg>
+    <figcaption id="figcap"></figcaption>
+  </figure>
+  <p class="angles" id="angles"></p>
+</section>
+
+<section class="card c-more" aria-labelledby="mh">
+  <h2 id="mh">How the area is worked out</h2>
+  <details>
+    <summary>Sides with a diagonal or an angle</summary>
+    <p>The diagonal cuts the plot into two triangles, and the three sides of each triangle fix its size. Each area comes from Heron's formula, <span class="m">√(s(s−a)(s−b)(s−c))</span> with s as half the perimeter, and the two are added. An angle is first turned into the diagonal by the law of cosines. The plot is assumed to have no inward corner.</p>
+  </details>
+  <details>
+    <summary>Sides only</summary>
+    <p>The largest area four given sides can enclose comes from Brahmagupta's formula, <span class="m">√((s−a)(s−b)(s−c)(s−d))</span> with s as half the perimeter. The real area is that figure or less, and close to it when the corners are near square. The average-of-opposite-sides method, <span class="m">(side 1 + side 3) ÷ 2 × (side 2 + side 4) ÷ 2</span>, is never smaller than that limit, so it can give an area the plot does not have.</p>
+  </details>
+  <details>
+    <summary>Before you rely on a figure</summary>
+    <p>Every figure here follows from the numbers you enter, so it is only as good as the measuring. For a registry, a sale deed or a dispute, use the area in the revenue records or a licensed surveyor's measurement.</p>
+  </details>
+</section>
+
+</main>
+<footer class="foot"><p>Your measurements stay in this page. Nothing is sent anywhere.</p></footer>
+</div>
+
+<div class="livebar" id="livebar" aria-hidden="true"><div class="lb-in"><span class="lb-label">Area</span><strong id="liveNum">—</strong><span id="liveUnit"></span></div></div>
+
+<script>
+/* Zameen Area Calculator - calculator logic and page behaviour.
+   The formulas sit between the GEO-START and GEO-END markers. */
+(function(){
+'use strict';
+/*GEO-START*/
+const LEN_FT={ft:1,gaj:3,m:3.280839895013123};
+const rad=d=>d*Math.PI/180, deg=r=>r*180/Math.PI;
+const acosC=x=>Math.acos(Math.max(-1,Math.min(1,x)));
+const num=v=>{ if(typeof v==='number') return v; const t=String(v==null?'':v).replace(/,/g,'').trim(); return t===''?NaN:Number(t); };
+
+function heron(x,y,z){ const s=(x+y+z)/2, q=s*(s-x)*(s-y)*(s-z); return q>0?Math.sqrt(q):0; }
+function canTriangle(x,y,z){ return x>0&&y>0&&z>0&&x<y+z&&y<x+z&&z<x+y; }
+function rot(a,r){ return a.map((_,i)=>a[(i+r)%a.length]); }
+
+// s = four sides in order around the plot, p = diagonal from corner 0 to corner 2
+function triangulate(s,p){
+  if(!canTriangle(s[0],s[1],p)) return {ok:false,bad:0};
+  if(!canTriangle(s[2],s[3],p)) return {ok:false,bad:1};
+  const t1=heron(s[0],s[1],p), t2=heron(s[2],s[3],p);
+  return {ok:true,area:t1+t2,t1:t1,t2:t2};
+}
+
+function cornerAngles(s,p){
+  const a=s[0],b=s[1],c=s[2],d=s[3];
+  const A=acosC((a*a+p*p-b*b)/(2*a*p))+acosC((d*d+p*p-c*c)/(2*d*p));
+  const B=acosC((a*a+b*b-p*p)/(2*a*b));
+  const C=acosC((b*b+p*p-a*a)/(2*b*p))+acosC((c*c+p*p-d*d)/(2*c*p));
+  const D=acosC((c*c+d*d-p*p)/(2*c*d));
+  return [deg(A),deg(B),deg(C),deg(D)];
+}
+
+// Points in original corner order, turned so that side A-B runs left to right and the plot lies below it (y grows downward).
+function buildPoints(s,p,r){
+  const a=s[0],b=s[1],c=s[2],d=s[3];
+  const xb=(a*a+p*p-b*b)/(2*p), yb=Math.sqrt(Math.max(0,a*a-xb*xb));
+  const xd=(d*d+p*p-c*c)/(2*p), yd=Math.sqrt(Math.max(0,d*d-xd*xd));
+  const rp=[[0,0],[xb,-yb],[p,0],[xd,yd]];
+  const pts=[null,null,null,null];
+  rp.forEach((pt,i)=>{ pts[(r+i)%4]=pt; });
+  const th=Math.atan2(pts[1][1]-pts[0][1],pts[1][0]-pts[0][0]);
+  const cs=Math.cos(th), sn=Math.sin(th), ox=pts[0][0], oy=pts[0][1];
+  const out=pts.map(pt=>{ const dx=pt[0]-ox, dy=pt[1]-oy; return [dx*cs+dy*sn,-dx*sn+dy*cs]; });
+  return {pts:out,diag:[r%4,(r+2)%4]};
+}
+
+function quadPossible(s){ const m=Math.max.apply(null,s), t=s[0]+s[1]+s[2]+s[3]; return s.every(v=>v>0)&&m<t-m; }
+function maxArea(s){ const S=(s[0]+s[1]+s[2]+s[3])/2, q=(S-s[0])*(S-s[1])*(S-s[2])*(S-s[3]); return q>0?Math.sqrt(q):0; }
+function avgArea(s){ return (s[0]+s[2])/2*((s[1]+s[3])/2); }
+function cyclicDiag(s){ const a=s[0],b=s[1],c=s[2],d=s[3]; return Math.sqrt(((a*c+b*d)*(a*d+b*c))/(a*b+c*d)); }
+function diagFromAngle(x,y,d){ return Math.sqrt(Math.max(0,x*x+y*y-2*x*y*Math.cos(rad(d)))); }
+
+function runDiag(s,r,p){
+  const sr=rot(s,r), t=triangulate(sr,p);
+  if(!t.ok){ const ids=rot([1,2,3,4],r); return {ok:false,pair:t.bad===0?[ids[0],ids[1]]:[ids[2],ids[3]]}; }
+  const ang=cornerAngles(sr,p), angles=[0,0,0,0];
+  ang.forEach((v,i)=>{ angles[(r+i)%4]=v; });
+  return {ok:true,area:t.area,t1:t.t1,t2:t.t2,angles:angles,geo:buildPoints(sr,p,r),p:p};
+}
+
+function compute(inp){
+  const k=LEN_FT[inp.unit]||1;
+  const s=inp.sides.map(v=>num(v)*k);
+  if(s.some(v=>!(v>0))) return {status:'missing',msg:'Enter all four sides to see the area.'};
+  if(!quadPossible(s)) return {status:'error',msg:'These four sides cannot close into a plot. The longest side must be shorter than the other three added together. Re-check the readings.'};
+  if(inp.mode==='sides'){
+    const p=cyclicDiag(s);
+    return {status:'ok',mode:'sides',exact:false,area:maxArea(s),alt:avgArea(s),sidesFt:s,geo:buildPoints(s,p,0),angles:null,notes:[],check:null,diagFt:null,diagName:null,parts:null};
+  }
+  const runs=[];
+  if(inp.mode==='diag'){
+    const ac=num(inp.ac)*k, bd=num(inp.bd)*k;
+    if(!(ac>0)&&!(bd>0)) return {status:'missing',msg:'Enter at least one diagonal to see the area.'};
+    if(ac>0) runs.push({r:0,p:ac,name:'A to C',label:'A–C'});
+    if(bd>0) runs.push({r:1,p:bd,name:'B to D',label:'B–D'});
+  } else {
+    const ang=num(inp.angle);
+    if(!(ang>0)) return {status:'missing',msg:'Enter the angle at the corner to see the area.'};
+    if(ang>=180) return {status:'error',msg:'The angle must be between 0 and 180 degrees.'};
+    const c=((inp.corner%4)+4)%4, rr=(c+3)%4, sr=rot(s,rr);
+    runs.push({r:rr,p:diagFromAngle(sr[0],sr[1],ang),name:'worked out from your angle',label:'diagonal',fromAngle:true});
+  }
+  const outs=[];
+  for(const q of runs){
+    const o=runDiag(s,q.r,q.p);
+    if(!o.ok) return {status:'error',msg:'Side '+o.pair[0]+', side '+o.pair[1]+' and the diagonal '+q.name+' cannot form a triangle. The longest of the three must be shorter than the other two added together. Re-check these readings.'};
+    o.q=q; outs.push(o);
+  }
+  const area=outs.reduce((x,o)=>x+o.area,0)/outs.length;
+  const notes=[]; let check=null;
+  if(outs.length===2){
+    const d=Math.abs(outs[0].area-outs[1].area)/area*100;
+    check=d;
+    if(d<=1) notes.push('Both diagonals agree. The two areas differ by '+d.toFixed(2)+'%.');
+    else if(d<=3) notes.push('The two diagonals differ in area by '+d.toFixed(1)+'%. Measure again to be sure.');
+    else notes.push('!The two diagonals differ in area by '+d.toFixed(1)+'%. One reading is probably wrong, so measure both again. The area shown is their average.');
+  }
+  const f=outs[0];
+  if(f.angles.some(a=>a>180+1e-9)) notes.push('!One corner of this shape turns inward (more than 180°). If your plot has no inward corner, re-check the readings.');
+  return {status:'ok',mode:inp.mode,exact:true,area:area,sidesFt:s,geo:f.geo,angles:f.angles,notes:notes,check:check,diagFt:f.p,diagName:f.q.label,fromAngle:!!f.q.fromAngle,parts:[f.t1,f.t2]};
+}
+/*GEO-END*/
+
+const $=id=>document.getElementById(id);
+const nf=(v,d)=>new Intl.NumberFormat('en-IN',{minimumFractionDigits:d,maximumFractionDigits:d}).format(v);
+const fmtLen=(ft,unit)=>String(Number((ft/LEN_FT[unit]).toFixed(2)));
+const UL={ft:'ft',gaj:'gaj',m:'m',ftin:'ft.in'};
+
+/* Feet.inches. A length typed as 65.9 means 65 ft 9 in, so it is turned into 65 + 9/12 = 65.75 ft
+   before it reaches the formulas above. The formulas themselves are unchanged.
+   The digits after the dot are whole inches from 0 to 11: 65.1 is 1 inch, 65.10 is 10 inches. */
+const LENS=['s1','s2','s3','s4','ac','bd'];
+const LEN_NAMES={s1:'Side 1',s2:'Side 2',s3:'Side 3',s4:'Side 4',ac:'Diagonal A–C',bd:'Diagonal B–D'};
+function parseDotFtIn(t){
+  const s=String(t==null?'':t).replace(/,/g,'').trim();
+  if(s==='') return {v:''};
+  const m=s.match(/^(\d*)(?:\.(\d*))?$/);
+  if(!m||(m[1]===''&&!m[2])) return {v:NaN,err:'bad'};
+  const f=m[1]===''?0:Number(m[1]), digits=m[2]||'', inch=digits===''?0:Number(digits);
+  if(inch>11) return {v:NaN,err:'inch',digits:digits};
+  return {v:f+inch/12};
+}
+function ftInParts(ft){
+  const t=Math.round(ft*12*100)/100;
+  let f=Math.floor(t/12), i=Math.round((t-f*12)*100)/100;
+  if(i>=12){ f+=1; i=0; }
+  return [f,i];
+}
+function ftInText(ft,compact){
+  const p=ftInParts(ft);
+  return compact ? p[0]+"'-"+p[1]+'"' : p[0]+' ft '+p[1]+' in';
+}
+function lenText(ft,unit,compact){
+  return unit==='ftin' ? ftInText(ft,compact) : fmtLen(ft,unit)+' '+UL[unit];
+}
+const HINTS={
+  diag:'Measure one diagonal, corner to corner. The plot is split into two triangles and each is worked out exactly.',
+  angle:'Measure the angle at one corner. It gives the diagonal, and the area is then worked out as with a diagonal.',
+  sides:'Use this when you only have the four sides, for example from a deed. The sides alone do not fix the shape, so the result is an estimate.'
+};
+
+function unitsList(){
+  const b=num($('bigha').value), bg=b>0?b:3025;
+  return [
+    {id:'sqft',en:'Square feet',hi:'वर्ग फुट',short:'sq ft',f:1,dec:2},
+    {id:'gaj',en:'Gaj (sq yard)',hi:'गज',short:'gaj',f:9,dec:2},
+    {id:'sqm',en:'Square metres',hi:'वर्ग मीटर',short:'sq m',f:10.7639104167,dec:2},
+    {id:'biswa',en:'Biswa',hi:'बिस्वा',short:'biswa',f:bg*9/20,dec:3},
+    {id:'bigha',en:'Bigha',hi:'बीघा',short:'bigha',f:bg*9,dec:4},
+    {id:'dismil',en:'Dismil (decimal)',hi:'डिसमिल',short:'dismil',f:435.6,dec:3},
+    {id:'acre',en:'Acre',hi:'एकड़',short:'acre',f:43560,dec:4},
+    {id:'hectare',en:'Hectare',hi:'हेक्टेयर',short:'ha',f:107639.104167,dec:5}
+  ];
+}
+function inrWords(n){
+  if(n>=1e7) return String(parseFloat((n/1e7).toFixed(2)))+' crore';
+  if(n>=1e5) return String(parseFloat((n/1e5).toFixed(2)))+' lakh';
+  return '';
+}
+function dotErr(id,r){
+  return LEN_NAMES[id]+': '+(r.err==='inch'
+    ? 'after the dot, inches must be 0 to 11 (you typed '+r.digits+'). For decimal feet such as 65.75, choose “Feet, decimal” above.'
+    : 'use a number like 65.9, which means 65 ft 9 in.');
+}
+function readInputs(){
+  const unit=$('unit').value, ftin=unit==='ftin', mode=document.querySelector('input[name=mode]:checked').value;
+  const rd={}, errs=[];
+  const L=id=>{ if(!ftin) return $(id).value; const r=parseDotFtIn($(id).value); rd[id]=r; return r.v; };
+  const sides=['s1','s2','s3','s4'].map(L), ac=L('ac'), bd=L('bd');
+  if(ftin) LENS.forEach(id=>{
+    if((id==='ac'||id==='bd')&&mode!=='diag') return;
+    if(rd[id].err) errs.push(dotErr(id,rd[id]));
+  });
+  return {mode:mode, unit:unit, sides:sides, ac:ac, bd:bd, corner:Number($('corner').value), angle:$('angle').value, errs:errs, rd:rd};
+}
+/* Under each box: what the app understood, for example "65 ft 9 in = 65.75 ft" */
+function showReadouts(inp){
+  LENS.forEach(id=>{
+    const el=$(id+'r'), r=inp.rd[id];
+    let t='', bad=false;
+    if(r&&r.v!==''){
+      if(r.err){ t=r.err==='inch'?'Inches must be 0 to 11':'Use a number like 65.9'; bad=true; }
+      else t=ftInText(r.v,false)+' = '+String(Number(r.v.toFixed(4)))+' ft';
+    }
+    el.textContent=t; el.classList.toggle('bad',bad);
+  });
+}
+
+function draw(res,inp){
+  const W=360,H=300,mx=46,my=38,svg=$('plot');
+  let s='<defs><pattern id="gp" width="20" height="20" patternUnits="userSpaceOnUse"><path class="gl" d="M20 0H0V20" fill="none"/></pattern></defs><rect class="paper" width="360" height="300"/><rect width="360" height="300" fill="url(#gp)"/>';
+  if(res.status!=='ok'){
+    s+='<text class="empty-t" x="180" y="146" text-anchor="middle">The drawing appears here once the</text><text class="empty-t" x="180" y="166" text-anchor="middle">measurements fit together.</text>';
+    svg.innerHTML=s; $('figcap').textContent=''; $('angles').textContent='';
+    svg.setAttribute('aria-label','Drawing of the plot, waiting for measurements');
+    return;
+  }
+  const P=res.geo.pts;
+  const xs=P.map(p=>p[0]), ys=P.map(p=>p[1]);
+  const minx=Math.min.apply(null,xs), maxx=Math.max.apply(null,xs), miny=Math.min.apply(null,ys), maxy=Math.max.apply(null,ys);
+  const sc=Math.min((W-2*mx)/((maxx-minx)||1),(H-2*my)/((maxy-miny)||1));
+  const ox=(W-(maxx-minx)*sc)/2-minx*sc, oy=(H-(maxy-miny)*sc)/2-miny*sc;
+  const Q=P.map(p=>[p[0]*sc+ox,p[1]*sc+oy]);
+  const cx=Q.reduce((a,p)=>a+p[0],0)/4, cy=Q.reduce((a,p)=>a+p[1],0)/4;
+  const f1=v=>v.toFixed(1);
+  s+='<polygon class="plot" points="'+Q.map(p=>f1(p[0])+','+f1(p[1])).join(' ')+'"/>';
+  if(res.mode!=='sides'){
+    const a=Q[res.geo.diag[0]], b=Q[res.geo.diag[1]];
+    s+='<line class="diag" x1="'+f1(a[0])+'" y1="'+f1(a[1])+'" x2="'+f1(b[0])+'" y2="'+f1(b[1])+'"/>';
+    const mxp=(a[0]+b[0])/2, myp=(a[1]+b[1])/2;
+    s+='<text class="lbl d" x="'+f1(mxp)+'" y="'+f1(myp-9)+'" text-anchor="middle" dominant-baseline="central">'+lenText(res.diagFt,inp.unit,true)+'</text>';
+  }
+  for(let i=0;i<4;i++){
+    const a=Q[i], b=Q[(i+1)%4];
+    const dx=b[0]-a[0], dy=b[1]-a[1], len=Math.hypot(dx,dy)||1;
+    let nx=dy/len, ny=-dx/len;
+    const mxp=(a[0]+b[0])/2, myp=(a[1]+b[1])/2;
+    if(nx*(mxp-cx)+ny*(myp-cy)<0){ nx=-nx; ny=-ny; }
+    s+='<text class="lbl" x="'+f1(mxp+nx*16)+'" y="'+f1(myp+ny*14)+'" text-anchor="middle" dominant-baseline="central">'+lenText(res.sidesFt[i],inp.unit,true)+'</text>';
+  }
+  const names=['A','B','C','D'];
+  for(let i=0;i<4;i++){
+    const p=Q[i];
+    let vx=p[0]-cx, vy=p[1]-cy; const vl=Math.hypot(vx,vy)||1; vx/=vl; vy/=vl;
+    s+='<circle class="dot" cx="'+f1(p[0])+'" cy="'+f1(p[1])+'" r="4"/>';
+    s+='<text class="vtx" x="'+f1(p[0]+vx*15)+'" y="'+f1(p[1]+vy*15)+'" text-anchor="middle" dominant-baseline="central">'+names[i]+'</text>';
+  }
+  svg.innerHTML=s;
+  svg.setAttribute('aria-label','Drawing of the plot with corners A, B, C and D, drawn to scale');
+  $('figcap').textContent = res.mode==='sides'
+    ? 'One possible shape for these four sides, the one with the largest area. Other shapes with the same sides exist and have a smaller area.'
+    : 'Drawn to scale from your measurements. The dashed line is the diagonal. Which way the plot faces on the page is arbitrary.';
+  $('angles').textContent = res.angles
+    ? 'Corner angles: '+res.angles.map((a,i)=>names[i]+' '+a.toFixed(1)+'°').join(' · ')
+    : '';
+}
+
+function summaryText(res,inp,U,total,rate,ru){
+  const u=UL[inp.unit], ftin=inp.unit==='ftin';
+  const dl=v=>ftin?ftInText(v,false):String(Number(v.toFixed(2)))+' '+u;
+  const L=['Plot area (four sides)'];
+  L.push('Sides: '+(ftin?res.sidesFt.map(v=>ftInText(v,false)).join(' / '):res.sidesFt.map(v=>fmtLen(v,inp.unit)).join(' / ')+' '+u));
+  if(res.mode==='diag'){
+    const bits=[];
+    if(num(inp.ac)>0) bits.push('A–C '+dl(num(inp.ac)));
+    if(num(inp.bd)>0) bits.push('B–D '+dl(num(inp.bd)));
+    L.push('Diagonal: '+bits.join(', '));
+  } else if(res.mode==='angle'){
+    L.push('Angle at corner '+['A','B','C','D'][inp.corner]+': '+String(Number(num(inp.angle).toFixed(2)))+' degrees');
+  }
+  const pick=['sqft','gaj','sqm','biswa','bigha'].map(id=>U.find(x=>x.id===id));
+  const primary=res.mode==='sides'?res.alt:res.area;
+  const lead=res.mode==='sides'?'Average-side estimate: ':'Area: ';
+  L.push(lead+pick.slice(0,3).map(x=>nf(primary/x.f,x.dec)+' '+x.short).join(' = '));
+  L.push('      = '+pick.slice(3).map(x=>nf(primary/x.f,x.dec)+' '+x.short).join(' = '));
+  if(res.mode==='sides') L.push('Upper-limit comparison: '+nf(res.area/1,2)+' sq ft.');
+  if(total!=null) L.push('Rate: ₹'+nf(rate,0)+' per '+ru.short+' = ₹'+new Intl.NumberFormat('en-IN').format(total)+(res.mode==='sides'?' (based on average-side estimate)':''));
+  L.push(res.mode==='sides'
+    ? 'Estimate only. The real area is this figure or a little less. A diagonal measurement gives the exact area.'
+    : 'Method: plot split into two triangles along the diagonal.');
+  return L.join('\n');
+}
+
+function render(res,inp,U){
+  const ok=res.status==='ok';
+  const msg=$('msg');
+  msg.hidden=ok;
+  if(!ok){ msg.textContent=res.msg; msg.className='msg '+(res.status==='error'?'err':'info'); }
+  const chip=$('chip');
+  chip.hidden=!ok;
+  if(ok){
+    let t='Exact for these readings', c='chip';
+    if(res.mode==='sides'){ t='Estimate'; c='chip est'; }
+    else if(res.check!=null){ if(res.check>3){ t='Readings disagree'; c='chip warn'; } else { t='Checked with both diagonals'; } }
+    chip.textContent=t; chip.className=c;
+  }
+  const hu=U.find(u=>u.id===$('bigUnit').value)||U[0];
+  const primaryArea=ok&&res.mode==='sides'?res.alt:res.area;
+  $('bigNum').textContent=ok?nf(primaryArea/hu.f,hu.dec):'—';
+  $('liveNum').textContent=ok?nf(primaryArea/hu.f,hu.dec):'—';
+  $('liveUnit').textContent=ok?hu.short+(res.mode==='sides'?' (average-side estimate)':''):'';
+
+  let sub='';
+  if(ok){
+    if(res.mode==='sides') sub='PRIMARY RESULT · Average of opposite sides: (Side 1 + Side 3) ÷ 2 × (Side 2 + Side 4) ÷ 2. This is an estimate, not an exact surveyed area.';
+    else {
+      sub='Worked out as two triangles: '+nf(res.parts[0],2)+' + '+nf(res.parts[1],2)+' sq ft.';
+      if(res.fromAngle) sub+=' Diagonal from your angle: '+lenText(res.diagFt,inp.unit,false)+'.';
+    }
+  }
+  $('sub').textContent=sub;
+
+  const notes=[];
+  if(ok){
+    res.notes.forEach(n=>notes.push(n.charAt(0)==='!'?{w:true,t:n.slice(1)}:{w:false,t:n}));
+    if(res.mode==='sides'){
+      const gap=(res.alt-res.area)/res.area*100;
+      if(gap>0.05) notes.push({w:false,t:'The average-of-opposite-sides method gives '+nf(res.alt,2)+' sq ft, which is '+gap.toFixed(1)+'% above the upper limit. A plot with these sides cannot be that large.'});
+      notes.push({w:false,t:'If the corners are close to square, the real area is within a percent or two of the upper limit.'});
+    }
+  }
+  $('notes').innerHTML=notes.map(n=>'<li'+(n.w?' class="w"':'')+'>'+n.t+'</li>').join('');
+
+  const two=ok&&res.mode==='sides';
+  let h='<thead><tr><th scope="col">Unit</th>'+(two?'<th scope="col">Average sides ★</th><th scope="col">Upper limit</th>':'<th scope="col">Area</th>')+'</tr></thead><tbody>';
+  U.forEach(u=>{
+    h+='<tr'+(u.id===hu.id?' class="is-head"':'')+'><td>'+u.en+'<small lang="hi">'+u.hi+'</small></td>'+(two?'<td><strong>'+nf(res.alt/u.f,u.dec)+'</strong></td><td>'+nf(res.area/u.f,u.dec)+'</td>':'<td>'+(ok?nf(res.area/u.f,u.dec):'—')+'</td>')+'</tr>';
+  });
+  $('units').innerHTML=h+'</tbody>';
+
+  const rate=num($('rate').value), ru=U.find(u=>u.id===$('rateUnit').value)||U[0];
+  let total=null;
+  if(ok&&rate>0) total=Math.round(primaryArea/ru.f*rate);
+  $('total').textContent=total==null?'—':'₹ '+new Intl.NumberFormat('en-IN').format(total);
+  const words=total==null?'':inrWords(total);
+  $('totalWords').textContent=total==null?'Enter a rate to see the plot value.':(words?'≈ ₹ '+words:'');
+  $('priceNote').textContent=ok&&res.mode==='sides'?'Based on the average-side estimate (primary result).':'';
+
+  const sm=$('summary'), wa=$('wa');
+  if(ok){
+    const txt=summaryText(res,inp,U,total,rate,ru);
+    sm.value=txt; wa.href='https://wa.me/?text='+encodeURIComponent(txt);
+  } else { sm.value=''; wa.href='https://wa.me/'; }
+  $('copy').disabled=!ok;
+  draw(res,inp);
+}
+
+function update(){
+  const inp=readInputs(), ftin=inp.unit==='ftin';
+  ['diag','angle','sides'].forEach(m=>{ $('p-'+m).hidden=inp.mode!==m; });
+  $('modeHint').textContent=HINTS[inp.mode];
+  document.querySelectorAll('.ftin-only').forEach(el=>{ el.hidden=!ftin; });
+  document.querySelectorAll('[data-unit]').forEach(el=>{ el.textContent=UL[inp.unit]; });
+  showReadouts(inp);
+  const res=(ftin&&inp.errs.length)
+    ? {status:'error',msg:inp.errs.join(' ')}
+    : compute(Object.assign({},inp,{unit:ftin?'ft':inp.unit}));
+  render(res,inp,unitsList());
+}
+
+const U0=unitsList();
+$('bigUnit').innerHTML=U0.map(u=>'<option value="'+u.id+'"'+(u.id==='sqft'?' selected':'')+'>'+u.short+'</option>').join('');
+
+function onEdit(e){
+  if(e.target.closest&&e.target.closest('.layout')){
+    if(e.target.id!=='bigUnit'&&e.target.id!=='rateUnit'&&e.target.id!=='rate'&&e.target.id!=='bigha') $('banner').hidden=true;
+    update();
+  }
+}
+document.addEventListener('input',onEdit);
+document.addEventListener('change',onEdit);
+
+document.querySelectorAll('[data-go]').forEach(b=>{
+  b.addEventListener('click',()=>{ $('m-'+b.getAttribute('data-go')).checked=true; update(); $('ac').focus(); });
+});
+$('clear').addEventListener('click',()=>{
+  ['angle','rate'].concat(LENS).forEach(id=>{ $(id).value=''; });
+  $('banner').hidden=true; update(); $('s1').focus();
+});
+/* Switching between "Feet.inches" and "Feet, decimal" keeps the same lengths (65.9 <-> 65.75).
+   Going to feet.inches rounds to the nearest whole inch. Gaj and metres only relabel, as before. */
+let prevUnit=$('unit').value;
+$('unit').addEventListener('change',()=>{
+  const next=$('unit').value;
+  if(prevUnit==='ftin'&&next==='ft'){
+    LENS.forEach(id=>{
+      const r=parseDotFtIn($(id).value);
+      $(id).value=(typeof r.v==='number'&&r.v>0)?String(Number(r.v.toFixed(4))):'';
+    });
+  } else if(prevUnit==='ft'&&next==='ftin'){
+    LENS.forEach(id=>{
+      const v=num($(id).value);
+      if(v>0){ const n=Math.round(v*12), f=Math.floor(n/12), i=n-f*12; $(id).value=i?f+'.'+i:String(f); }
+      else $(id).value='';
+    });
+  }
+  prevUnit=next;
+});
+let flashT=null;
+function flash(t){ $('copied').textContent=t; clearTimeout(flashT); flashT=setTimeout(()=>{ $('copied').textContent=''; },2500); }
+$('copy').addEventListener('click',async()=>{
+  const t=$('summary');
+  try{ await navigator.clipboard.writeText(t.value); flash('Copied'); }
+  catch(err){ t.focus(); t.select(); flash('Press Ctrl+C (or hold and copy) to copy'); }
+});
+/* Phone live bar: shows the area while you type, and hides while the Area card is on screen. */
+const live=$('livebar'), resultCard=document.querySelector('.c-result');
+if(live&&resultCard){
+  if('IntersectionObserver' in window){
+    new IntersectionObserver(function(es){ live.classList.toggle('is-off',es[0].isIntersecting); },{threshold:0.15}).observe(resultCard);
+  }
+  live.addEventListener('click',function(){
+    const calm=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    resultCard.scrollIntoView({behavior:calm?'auto':'smooth',block:'start'});
+  });
+}
+update();
+})();
+
+</script>
+
+
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./service-worker.js').catch(err => console.warn('Service worker registration failed:', err));
+  });
+}
+</script>
+</body></html>
